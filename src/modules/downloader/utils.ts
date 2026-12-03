@@ -1,3 +1,4 @@
+import unavailableImageSVG from '@/assets/pixiv-illust-unavailable.svg?raw';
 import { AbortSymbol, AsyncQueue, globalLogger, Queue, requestBlob } from "@/utils";
 import dedent from "dedent";
 import { v4 as uuid } from "uuid";
@@ -114,6 +115,22 @@ export async function getPixivBlob(url: string, signal?: AbortSignal): Promise<B
 
     // 尝试次数用尽也没有成功，抛出错误
     throw new Error(`error fetching blob: ${ url }`);
+}
+
+/** 插画不可见时的占位图Blob（懒加载缓存） */
+let unavailableImageBlob: Blob | null = null;
+
+/**
+ * 获取插画不可见时用于替代的占位图Blob  
+ * 通过`?raw`引入的纯文本svg，在这里包装成Blob返回
+ */
+export function getUnavailableImageBlob(): Blob {
+    if (!unavailableImageBlob)
+        // 去除可能的 UTF-8 BOM，个别阅读器解析带 BOM 的 svg 可能失败
+        unavailableImageBlob = new Blob([
+            unavailableImageSVG.replace(/^\uFEFF/, '')
+        ], { type: 'image/svg+xml' });
+    return unavailableImageBlob;
 }
 
 /**

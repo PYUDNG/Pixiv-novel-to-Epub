@@ -1,3 +1,4 @@
+import { Nullable } from "@/utils";
 import { PixivAPIResponse } from "../../types";
 
 export interface InsertIllustIllust {
@@ -24,13 +25,20 @@ export interface InsertIllustUser {
     name: string;
 }
 
-export interface InsertIllustData {
+export interface InsertIllustAvailableData {
     /** 注意这个id和 {@link InsertIllustsAPIBody} 中用作键的id不同，这个id不带`-n`后缀 */
     id: string;
-    visible: boolean;
+    visible: true;
     illust: InsertIllustIllust;
     page: number;
     user: InsertIllustUser;
+}
+
+export type InsertIllustData = InsertIllustAvailableData | {
+    illust: null;
+    unavailableType: Nullable<unknown>;
+    user: null;
+    visible: false;
 }
 
 export interface InsertIllustsAPIBody {

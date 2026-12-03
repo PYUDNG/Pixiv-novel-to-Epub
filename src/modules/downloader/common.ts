@@ -3,7 +3,7 @@ import { NovelAPIBody } from "../api/novel/types";
 import i18n, { i18nKeys } from "@/i18n";
 import jEpub from "jepub";
 import { insertIllusts, novel } from "../api";
-import { AysncProgressYields, escJsStr, getPixivBlob, toEpubHTML, withProgressYields } from "./utils";
+import { AysncProgressYields, escJsStr, getPixivBlob, getUnavailableImageBlob, toEpubHTML, withProgressYields } from "./utils";
 
 const logger = globalLogger.withPath('downloader');
 const { t } = i18n.global;
@@ -272,9 +272,15 @@ export async function* loadImages<
                     case 'inserted': {
                         const data = await insertIllusts(image.novelId, image.id, undefined, signal);
                         if (data === AbortSymbol) return AbortSymbol;
-                        const blob = await getPixivBlob(data.body[image.id].illust.images.original, signal);
-                        if (blob === AbortSymbol) return AbortSymbol;
-                        epub.image(blob, image.epubImageId);
+                        const img = data.body[image.id];
+                        if (img.visible) {
+                            const blob = await getPixivBlob(img.illust.images.original, signal);
+                            if (blob === AbortSymbol) return AbortSymbol;
+                            epub.image(blob, image.epubImageId);
+                        } else {
+                            // 插画不可见时使用占位图，避免EPUB中出现破图
+                            epub.image(getUnavailableImageBlob(), image.epubImageId);
+                        }
                         progress(++finished);
                         break;
                     }
